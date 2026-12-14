@@ -44,11 +44,25 @@ pub fn App() -> impl IntoView {
 fn GamePage() -> impl IntoView {
     let (phase, set_phase) = signal(Phase::Idle);
     let (best, set_best) = signal(None::<f64>);
-    // Effects run only in the browser, so storage is never touched during SSR.
+    let canvas = NodeRef::<leptos::html::Canvas>::new();
+    let button = StoredValue::new_local(None::<browser::Button3d>);
+
+    // Effects run only in the browser, so storage, WebGL and timing never touch SSR.
     Effect::new(move |_| set_best.set(browser::load_best()));
+    Effect::new(move |_| {
+        if let Some(canvas) = canvas.get() {
+            let model_url = format!("{BASE_PATH}/models/button.glb");
+            button.set_value(Some(browser::Button3d::mount(&canvas, &model_url)));
+        }
+    });
+    Effect::new(move |_| {
+        let running = matches!(phase.get(), Phase::Running { .. });
+        button.with_value(|b| b.as_ref().map(|b| b.set_active(running)));
+    });
 
     let press = move || {
         let next = phase.get_untracked().press(browser::now_ms());
+        button.with_value(|b| b.as_ref().map(browser::Button3d::tap));
         if let Phase::Done(attempt) = next {
             let err = attempt.error_ms().abs();
             if best.get_untracked().is_none_or(|b| err < b) {
@@ -70,7 +84,10 @@ fn GamePage() -> impl IntoView {
     });
 
     view! {
-        <button class="pad" on:pointerdown=move |_| press()>
+        <button class="pad" aria-label="버튼" on:pointerdown=move |_| press()>
+            <canvas node_ref=canvas></canvas>
+        </button>
+        <div class="readout">
             {move || match phase.get() {
                 Phase::Idle => view! { <p class="hint">"아무 키나 누르거나 탭해서 시작하고, 1초라고 느낄 때 다시 누르세요"</p> }.into_any(),
                 Phase::Running { .. } => view! { <p class="hint">"…"</p> }.into_any(),
@@ -79,13 +96,41 @@ fn GamePage() -> impl IntoView {
                     <p class="diff">{format!("{:+.0}ms · {}", a.error_ms(), a.grade().label())}</p>
                 }.into_any(),
             }}
-        </button>
+        </div>
         <p class="best">{move || best.get().map(|b| format!("최고 기록: ±{b:.0}ms")).unwrap_or_default()}</p>
     }
 }
 
 #[cfg(feature = "hydrate")]
 mod browser {
+    use wasm_bindgen::prelude::*;
+
+    #[wasm_bindgen(module = "/js/button3d.js")]
+    extern "C" {
+        type ButtonView;
+        #[wasm_bindgen(constructor)]
+        fn new(canvas: &web_sys::HtmlCanvasElement, model_url: &str) -> ButtonView;
+        #[wasm_bindgen(method)]
+        fn tap(this: &ButtonView);
+        #[wasm_bindgen(method, js_name = setActive)]
+        fn set_active(this: &ButtonView, on: bool);
+    }
+
+    /// The three.js button drawn into the pad's canvas.
+    pub struct Button3d(ButtonView);
+
+    impl Button3d {
+        pub fn mount(canvas: &web_sys::HtmlCanvasElement, model_url: &str) -> Self {
+            Self(ButtonView::new(canvas, model_url))
+        }
+        pub fn tap(&self) {
+            self.0.tap();
+        }
+        pub fn set_active(&self, on: bool) {
+            self.0.set_active(on);
+        }
+    }
+
     const BEST_KEY: &str = "one-second:best-error-ms";
 
     pub fn now_ms() -> f64 {
@@ -112,6 +157,14 @@ mod browser {
 
 #[cfg(not(feature = "hydrate"))]
 mod browser {
+    pub struct Button3d;
+    impl Button3d {
+        pub fn mount<C>(_: &C, _: &str) -> Self {
+            Button3d
+        }
+        pub fn tap(&self) {}
+        pub fn set_active(&self, _: bool) {}
+    }
     pub fn now_ms() -> f64 {
         0.0
     }

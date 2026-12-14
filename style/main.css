@@ -9,11 +9,17 @@ main {
   align-items: center; justify-content: center; gap: 1.5rem; padding: 1rem;
 }
 .pad {
-  width: min(80vw, 420px); aspect-ratio: 1; border-radius: 50%;
-  border: none; background: #2a2a2a; color: inherit; font: inherit;
+  width: min(90vw, 480px); aspect-ratio: 4 / 3;
+  border: none; padding: 0; background: transparent; color: inherit;
   cursor: pointer; touch-action: manipulation; user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.pad:active { background: #3a3a3a; }
+.pad canvas { display: block; width: 100%; height: 100%; }
+/* Until the 3D model is ready (or if WebGL is unavailable), show a flat button. */
+.pad:not(:has(canvas[data-ready])) {
+  background: radial-gradient(circle, #b3261e 0 28%, #222 29% 44%, transparent 45%);
+}
+.readout { min-height: 6.5rem; text-align: center; }
 .hint { font-size: 1.1rem; padding: 0 2rem; }
 .time { font-size: 3rem; font-variant-numeric: tabular-nums; margin: 0; }
 .diff { font-size: 1.2rem; opacity: .8; }

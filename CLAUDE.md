@@ -36,6 +36,8 @@ cargo-leptos가 없으면 `cargo install cargo-leptos --locked`로 설치한다.
 - `src/game.rs`: 순수 게임 로직. `Phase`(Idle → Running → Done) 상태 머신과 `Phase::press(now)` 전이, `Attempt`의 오차와 `Grade` 판정. 브라우저/Leptos에 의존하지 않으므로 규칙 변경과 테스트는 여기서 한다.
 - `src/app.rs`: `shell`(HTML 문서), `App`(라우터), `GamePage`(UI). 브라우저 API는 `mod browser` 한 곳에 모았다. `hydrate`일 때는 `web_sys`로 `performance.now()`와 localStorage를 쓰고, 아닐 때(SSR)는 아무것도 하지 않는 스텁이 같은 시그니처를 제공한다.
 - `BASE_PATH`(`app.rs`): Pages는 `/one-second/` 아래에서 서빙되므로 에셋 URL 앞에 붙는 접두사다. `option_env!`로 컴파일 시점에 굳으므로 서버와 WASM 빌드 모두 같은 값으로 빌드해야 한다. 로컬 개발에서는 비워 둔다. 페이지가 하나뿐이라 leptos_router는 쓰지 않는다. 라우터를 다시 넣으면 `<Router base=BASE_PATH>`가 필요하다.
+- 3D 버튼: `public/models/button.glb`를 three.js로 `<canvas>`에 그린다. JS 소스는 `js/src/button3d.js`(`ButtonView` 클래스: `tap()`은 캡이 눌렸다 올라오는 애니메이션, `setActive(bool)`은 측정 중 발광)이다. 이걸 three.js와 함께 번들한 `js/button3d.js`를 커밋해 두고, `app.rs`의 `browser` 모듈이 `#[wasm_bindgen(module = "/js/button3d.js")]`로 가져온다. cargo-leptos가 `pkg/snippets/`로 복사하므로 CI에는 Node가 필요 없다. JS를 고치면 `cd js && npm install && npm run build`로 번들을 다시 만들어 함께 커밋한다. 판정에 쓰는 시각은 3D 렌더링과 무관하게 입력 이벤트 시점의 `performance.now()`다.
+- 모델 원본은 `assets/button.blend`다. 오브젝트 이름 `ButtonCap`을 JS가 찾으므로 바꾸지 않는다. glTF로 내보낼 때 Draco 압축은 끈다(GLTFLoader에 DRACOLoader를 붙이지 않았다).
 - `style/main.css`: cargo-leptos가 `/pkg/one-second.css`로 번들한다.
 
 ## 주의할 점
