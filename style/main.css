@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  background: #111; color: #eee;
+}
+main {
+  min-height: 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1.5rem; padding: 1rem;
+}
+.pad {
+  width: min(80vw, 420px); aspect-ratio: 1; border-radius: 50%;
+  border: none; background: #2a2a2a; color: inherit; font: inherit;
+  cursor: pointer; touch-action: manipulation; user-select: none;
+}
+.pad:active { background: #3a3a3a; }
+.hint { font-size: 1.1rem; padding: 0 2rem; }
+.time { font-size: 3rem; font-variant-numeric: tabular-nums; margin: 0; }
+.diff { font-size: 1.2rem; opacity: .8; }
+.best { opacity: .6; min-height: 1.5em; }
