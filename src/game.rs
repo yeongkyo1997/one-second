@@ -19,6 +19,13 @@ impl Phase {
     }
 }
 
+/// Whether a keydown should count as a press: any single printable character (letters, digits,
+/// symbols, space, Hangul), but not named keys like Enter/Tab/Escape/arrows/F-keys/modifiers,
+/// and not shortcuts held with Ctrl/Alt/Meta. `key` is `KeyboardEvent.key`.
+pub fn is_play_key(key: &str, shortcut_modifier: bool) -> bool {
+    !shortcut_modifier && key.chars().count() == 1
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Attempt {
     pub elapsed_ms: f64,
@@ -72,6 +79,17 @@ mod tests {
     fn press_after_result_starts_new_round() {
         let done = Phase::Done(Attempt { elapsed_ms: 900.0 });
         assert_eq!(done.press(42.0), Phase::Running { started_at: 42.0 });
+    }
+
+    #[test]
+    fn printable_keys_play_but_special_keys_do_not() {
+        for key in ["a", "Z", "7", " ", "/", "ㅁ"] {
+            assert!(is_play_key(key, false), "{key:?} should play");
+        }
+        for key in ["Enter", "Tab", "Escape", "Shift", "Control", "ArrowUp", "F5", "Backspace", "Process", "Dead"] {
+            assert!(!is_play_key(key, false), "{key:?} should not play");
+        }
+        assert!(!is_play_key("r", true), "Ctrl/Cmd+R is a shortcut, not a press");
     }
 
     #[test]

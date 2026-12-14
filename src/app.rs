@@ -1,4 +1,4 @@
-use crate::game::Phase;
+use crate::game::{Phase, is_play_key};
 use leptos::prelude::*;
 use leptos_meta::{MetaTags, Stylesheet, Title, provide_meta_context};
 
@@ -47,7 +47,7 @@ fn GamePage() -> impl IntoView {
     // Effects run only in the browser, so storage is never touched during SSR.
     Effect::new(move |_| set_best.set(browser::load_best()));
 
-    let press = move |_| {
+    let press = move || {
         let next = phase.get_untracked().press(browser::now_ms());
         if let Phase::Done(attempt) = next {
             let err = attempt.error_ms().abs();
@@ -59,10 +59,20 @@ fn GamePage() -> impl IntoView {
         set_phase.set(next);
     };
 
+    // No-op during SSR; in the browser the listener is removed when the component unmounts.
+    let _ = window_event_listener(leptos::ev::keydown, move |e| {
+        let shortcut = e.ctrl_key() || e.alt_key() || e.meta_key();
+        if e.repeat() || e.is_composing() || !is_play_key(&e.key(), shortcut) {
+            return;
+        }
+        e.prevent_default(); // keep Space from scrolling
+        press();
+    });
+
     view! {
-        <button class="pad" on:pointerdown=press>
+        <button class="pad" on:pointerdown=move |_| press()>
             {move || match phase.get() {
-                Phase::Idle => view! { <p class="hint">"눌러서 시작하고, 1초라고 느낄 때 다시 누르세요"</p> }.into_any(),
+                Phase::Idle => view! { <p class="hint">"아무 키나 누르거나 탭해서 시작하고, 1초라고 느낄 때 다시 누르세요"</p> }.into_any(),
                 Phase::Running { .. } => view! { <p class="hint">"…"</p> }.into_any(),
                 Phase::Done(a) => view! {
                     <p class="time">{format!("{:.3}초", a.elapsed_ms / 1000.0)}</p>

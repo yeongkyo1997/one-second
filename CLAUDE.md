@@ -41,6 +41,6 @@ cargo-leptos가 없으면 `cargo install cargo-leptos --locked`로 설치한다.
 ## 주의할 점
 
 - 브라우저 전용 코드(`web_sys`, localStorage, 타이밍)는 `#[cfg(feature = "hydrate")]` 안에 둔다. `web-sys`는 `hydrate`에서만 켜지는 optional 의존성이라 cfg 없이 쓰면 SSR 빌드가 깨진다. 새 web-sys API를 쓰면 `Cargo.toml`의 web-sys `features` 목록에 추가해야 한다.
-- 시간 측정은 `Date.now()`가 아니라 단조 증가하는 `performance.now()`를 쓴다. 입력은 `click`보다 지연이 적은 `pointerdown`으로 받는다.
+- 시간 측정은 `Date.now()`가 아니라 단조 증가하는 `performance.now()`를 쓴다. 입력은 `click`보다 지연이 적은 `pointerdown`과 window `keydown`으로 받는다. 어떤 키를 입력으로 칠지는 `game::is_play_key`가 정한다. 한 글자짜리 키만 받고, 이름 있는 특수키, Ctrl/Alt/Meta 조합, 키 반복, IME 조합 중 입력은 무시한다.
 - localStorage 읽기는 `Effect` 안에서 한다(Effect는 클라이언트에서만 실행). 렌더 중에 읽으면 SSR HTML과 달라져 hydration 불일치가 난다.
 - 측정 중에는 경과 시간을 화면에 보여주지 않는다. 그게 게임 규칙이다.
